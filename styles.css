@@ -303,3 +303,34 @@ h1{margin:.25rem 0 .4rem;font-size:clamp(32px,5vw,49px);line-height:1.1;letter-s
 
 .foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 .foot .to-top{flex:none;display:grid;place-items:center;inline-size:44px;min-block-size:44px;padding:0}
+
+/* Usability fixes, Dec 2026. */
+/* Scroll targets clear the sticky header; --header-space is measured in app.mjs. */
+html{scroll-padding-top:var(--header-space,110px)}
+@media(max-width:820px){html{scroll-padding-top:var(--header-space,156px)}}
+
+/* Header: name always shown; one row where it fits, else brand + buttons on top and the low-vision button below. */
+.top .brand-name{display:inline}
+.top #home{width:auto;padding-inline:2px 8px}
+.top .toolbar[data-layout=measure]{grid-template-columns:max-content max-content max-content;justify-content:start}
+.top .toolbar[data-layout=measure] > *{white-space:nowrap}
+.top .toolbar[data-layout=row]{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:none}
+.top .toolbar[data-layout=row] .toolbar-actions{grid-column:auto;justify-self:end;flex-wrap:nowrap}
+.top .toolbar[data-layout=stacked]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "vision vision";row-gap:8px}
+.top .toolbar[data-layout=stacked] #home{grid-area:brand}
+.top .toolbar[data-layout=stacked] .toolbar-actions{grid-area:actions;grid-column:auto;justify-self:end;flex-wrap:nowrap}
+.top .toolbar[data-layout=stacked] .vision-button{grid-area:vision;justify-self:stretch;max-width:none}
+
+/* Low-vision mode: filter and catalog controls grow with the rest of the text. */
+.vision-mode :is(.inline-filters fieldset label,.inline-filters #reset,.catalog-tools #add-job,#search-clear,#clear-skill,#empty-reset){font-size:.89rem}
+
+/* The draft shortcut is redundant while the draft form is visible. */
+#detail.reply-in-view .detail-dock{visibility:hidden}
+
+/* An inactive «Сбросить фильтры» looks inactive. */
+.inline-filters #reset:disabled{color:var(--muted);opacity:.5;text-decoration:none}
+@media(forced-colors:active){.inline-filters #reset:disabled{color:GrayText;opacity:1}}
+
+/* Close button for the «Добавить вакансию» dialog. */
+.vacancy-dialog .dialog-close{position:absolute;inset-block-start:.6rem;inset-inline-end:.6rem;inline-size:44px;min-block-size:44px;padding:0;border-radius:50%}
+.vacancy-dialog h2{padding-inline-end:3rem}
