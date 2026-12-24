@@ -1,4 +1,4 @@
-const NAME='inclusivejob-static-v34';
+const NAME='inclusivejob-static-v35';
 const scope=self.registration.scope;
 const asset=path=>new URL(path,scope).href;
 const shell=asset('index.html');

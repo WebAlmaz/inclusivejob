@@ -68,7 +68,7 @@ function show(j,b){
  for(const card of $('cards').querySelectorAll('.selected-job'))card.classList.remove('selected-job');
  for(const previous of $('cards').querySelectorAll('[aria-current]'))previous.removeAttribute('aria-current');
  b.closest('article').classList.add('selected-job');b.setAttribute('aria-current','true');
- $('job-title').textContent=j.title;$('job-company').textContent=j.employer+' · '+j.location;
+ $('job-title').textContent=j.title;$('job-company').textContent=j.employer==='Демовакансия'?j.location:j.employer+' · '+j.location;
  $('job-summary').textContent=j.summary;$('job-mode').textContent=mode[j.workMode];
  $('job-schedule').textContent=j.schedule;$('job-salary').textContent=j.salary;
  $('job-interview').textContent=j.interview;$('job-stages').textContent=stages[j.inPersonStages];
@@ -76,7 +76,14 @@ function show(j,b){
  clearDraft();
  const saved=drafts.get(j.id);
  if(saved){$('experience').value=saved.experience;$('draft').value=saved.draft;$('result').hidden=!saved.generated;}
- $('detail').hidden=false;$('workspace').dataset.view='detail';focus('job-title');
+ $('detail').hidden=false;$('workspace').dataset.view='detail';revealDetail();
+}
+/* Keep the back button and the title clear of the sticky header. */
+function revealDetail(){
+ $('job-title').focus({preventScroll:true});
+ const headerBottom=document.querySelector('.top').getBoundingClientRect().bottom;
+ const back=$('back').getBoundingClientRect(),title=$('job-title').getBoundingClientRect();
+ if(back.top<headerBottom||title.bottom>innerHeight)$('detail').scrollIntoView({block:'start'});
 }
 function hideDetail(returnFocus=false){
  const button=opener;
@@ -134,6 +141,7 @@ $('add-job').addEventListener('click',()=>{
  $('new-validation').textContent='';$('job-dialog').showModal();
 });
 $('new-cancel').addEventListener('click',()=>$('job-dialog').close());
+$('new-close').addEventListener('click',()=>$('job-dialog').close());
 $('job-dialog').addEventListener('close',()=>{$('add-job').focus();});
 $('new-job-form').addEventListener('submit',event=>{
  event.preventDefault();
@@ -176,6 +184,7 @@ function screen(view){
  $('workspace').hidden=view!=='jobs';$('auth').hidden=view!=='auth';$('profile').hidden=view!=='profile';
  $('preferences').open=false;
  $('auth-open').textContent=signedIn?'Профиль':'Войти';
+ layoutHeader();
 }
 function openAuth(mode,openerButton=null){
  if(openerButton)accountOpener=openerButton;
@@ -199,10 +208,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){
 }});
 $('back').addEventListener('click',()=>closeVacancy(true));
 $('draft-jump').addEventListener('click',()=>focus('experience'));
-$('theme-control').addEventListener('change',()=>{document.documentElement.dataset.theme=$('theme-control').value;});
+/* Close «Вид» after a theme is picked, but not while the keyboard steps through options. */
+let themeKeyStep=false;
+$('theme-control').addEventListener('keydown',e=>{themeKeyStep=!e.altKey&&(e.key.startsWith('Arrow')||['Home','End','PageUp','PageDown'].includes(e.key)||(e.key.length===1&&e.key!==' '));});
+$('theme-control').addEventListener('pointerdown',()=>{themeKeyStep=false;});
+$('theme-control').addEventListener('change',()=>{
+ document.documentElement.dataset.theme=$('theme-control').value;
+ if(themeKeyStep){themeKeyStep=false;return;}
+ $('preferences').open=false;$('preferences').querySelector('summary').focus();
+});
 $('vision-mode').addEventListener('click',()=>{
  const enabled=!document.documentElement.classList.contains('vision-mode');
- setVision(enabled);
+ setVision(enabled);layoutHeader();
  try{
   if(enabled)localStorage.setItem(visionKey,'1');
   else localStorage.removeItem(visionKey);
@@ -264,5 +281,26 @@ $('copy').addEventListener('click',async()=>{
  catch{d.focus();d.select();$('copy-feedback').textContent='Текст выделен. Нажмите Ctrl+C или ⌘C.';}
 });
 try{setVision(localStorage.getItem(visionKey)==='1');}catch{}
+/* Header: one row where everything fits, otherwise brand and buttons on top, low-vision button below. */
+const toolbar=document.querySelector('.top .toolbar');
+function layoutHeader(){
+ toolbar.dataset.layout='measure';
+ const gap=parseFloat(getComputedStyle(toolbar).columnGap)||0,pad=parseFloat(getComputedStyle(toolbar).paddingInlineStart)+parseFloat(getComputedStyle(toolbar).paddingInlineEnd);
+ const side=Math.max($('home').offsetWidth,toolbar.querySelector('.toolbar-actions').offsetWidth);
+ const need=2*side+$('vision-mode').offsetWidth+2*gap+pad;
+ toolbar.dataset.layout=need+2<=toolbar.offsetWidth?'row':'stacked';
+}
+/* Scroll targets stop below the sticky header, whatever its height. */
+function syncHeaderSpace(){
+ const header=document.querySelector('.top');
+ const offset=parseFloat(getComputedStyle(header).top)||8;
+ document.documentElement.style.setProperty('--header-space',Math.ceil(offset+header.offsetHeight+12)+'px');
+}
+layoutHeader();syncHeaderSpace();
+addEventListener('resize',layoutHeader);
+document.fonts?.ready.then(layoutHeader);
+new ResizeObserver(syncHeaderSpace).observe(document.querySelector('.top'));
+/* Hide «Подготовить черновик» while the draft form itself is on screen. */
+new IntersectionObserver(([entry])=>{$('detail').classList.toggle('reply-in-view',entry.isIntersecting);},{rootMargin:'0px 0px -80px 0px'}).observe(document.querySelector('#detail .reply'));
 render();
 restoreVacancy();
